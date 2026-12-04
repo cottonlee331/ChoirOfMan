@@ -2,49 +2,131 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ChoirOfMan
+/// 라운드 하나를 전환 → 선창 → 응답 순서로 진행하는 상태기계.
+public class RoundSequencer : MonoBehaviour
 {
-    /// <summary>
-    /// 라운드 하나를 전환 → 선창 → 응답 순서로 진행하는 상태기계.
-    /// </summary>
-    public class RoundSequencer : MonoBehaviour
+    [SerializeField] private Conductor conductor;
+    [SerializeField] private JudgementSystem judgement;
+    [SerializeField] private MetronomeAudio metronome;
+
+    private RoundPhase phase;
+    private RoundSpec _spec;
+    private BeatPattern _pattern;
+    private RoundResult _result;
+
+    private Dictionary<RoundPhase,float> phasebeat = new Dictionary<RoundPhase, float>();
+    private int callIndex = 0;
+
+    private float _resultTime;
+    private float _roundTimer;
+
+    public RoundPhase Phase => phase;
+
+    /// 선창 NPC가 노트를 칠 때 (연출용)
+    public event Action<BeatNote> CallNote;
+    public event Action<RoundPhase> PhaseChanged;
+    public event Action<RoundResult> RoundEnd;
+
+    void OnEnable(){
+        PhaseChanged += _ => OnPhaseChanged();
+        conductor.OnBeat += OnBeat;
+        judgement.OnJudged += (_, judge, _) => OnJudged(judge);
+    }
+
+    void OnDisable(){
+        PhaseChanged -= _ => OnPhaseChanged();
+        conductor.OnBeat -= OnBeat;
+        judgement.OnJudged -= (_, judge, _) => OnJudged(judge);
+    }
+
+    public void SetResultTime(float time) => _resultTime = time;
+
+    public void PlayRound(RoundSpec spec, BeatPattern p)
     {
-        [SerializeField] private Conductor conductor;
-        [SerializeField] private JudgementSystem judgement;
-        [SerializeField] private MetronomeAudio metronome;
+        _spec = spec;
+        _pattern = p;
+        conductor.SetTempo(spec.Bpm,0);
+        _result = new RoundResult();
 
-        private RoundPhase phase;
-        private RoundSpec _spec;
-        private BeatPattern _pattern;
+        phasebeat[RoundPhase.Transition] = 0;
+        phasebeat[RoundPhase.Call] = phasebeat[RoundPhase.Transition]+4;
+        phasebeat[RoundPhase.Response] = phasebeat[RoundPhase.Call]+_pattern.SlotCount*0.5f;
+        phasebeat[RoundPhase.Result] = phasebeat[RoundPhase.Response]+_pattern.SlotCount*0.5f;
 
-        public RoundPhase Phase => phase;
+        metronome.SetBarClip(spec.Bars, spec.Bpm);
+        // TODO:
+        // 1) 다음 마디 시작 박에 conductor.SetTempo(spec.Bpm, startBeat)
+        // 2) Transition 1마디 → Call N마디(선창 효과음 PlayActionSfx 예약 + OnCallNote)
+        // 3) Response N마디: judgement.BeginResponse(p, conductor.BeatToDsp(responseStartBeat))
+        // 4) 응답 끝나면 결과 모아서 OnRoundEnd
+    }
 
-        /// <summary>선창 NPC가 노트를 칠 때 (연출용)</summary>
-        public event Action<BeatNote> OnCallNote;
-        public event Action<RoundPhase> OnPhaseChanged;
-        public event Action<RoundResult> OnRoundEnd;
+    private void SetPhase(RoundPhase next){
+        phase = next;
+        PhaseChanged?.Invoke(next);
+    }
 
-        public void PlayRound(RoundSpec spec, BeatPattern p)
-        {
-            _spec = spec;
-            _pattern = p;
-            // TODO:
-            // 1) 다음 마디 시작 박에 conductor.SetTempo(spec.Bpm, startBeat)
-            // 2) Transition 1마디 → Call N마디(선창 효과음 PlayActionSfx 예약 + OnCallNote)
-            // 3) Response N마디: judgement.BeginResponse(p, conductor.BeatToDsp(responseStartBeat))
-            // 4) 응답 끝나면 결과 모아서 OnRoundEnd
-            SetPhase(RoundPhase.Transition);
-        }
-
-        private void SetPhase(RoundPhase next)
-        {
-            phase = next;
-            OnPhaseChanged?.Invoke(next);
-        }
-
-        private void Update()
-        {
-            // TODO: conductor.CurrentBeat로 단계 전환, judgement.Tick(conductor.SmoothedDspTime)
+    private void OnBeat(int beat){
+        Debug.Log($"Onbeat {beat}");
+        if(beat == 0) return;
+        foreach(var bt in phasebeat){
+            if(bt.Value == beat) {
+                SetPhase(bt.Key);
+                break;
+            }
         }
     }
+
+    private void OnJudged(Judgement judge){
+        switch(judge){
+            case Judgement.Perfect:
+                _result.Perfect++;
+            break;
+            case Judgement.Good:
+                _result.Good++;
+            break;
+            case Judgement.Miss:
+                _result.Miss++;
+                if(!_result.Failed && _result.Miss >= GameManager.Instance.SelectedMode.FailMissThreshold) _result.Failed = true;
+            break;
+        }
+    }
+
+    private void Update()
+    {
+        judgement.Tick(conductor.SmoothedDspTime);
+        if(phase == RoundPhase.Result){
+            _roundTimer -= Time.deltaTime;
+            if(_roundTimer<=0) SetPhase(RoundPhase.Transition);
+        }
+        else if(phase == RoundPhase.Call && conductor.CurrentBeat >= phasebeat[RoundPhase.Call]+_pattern.SlotToBeat(callIndex)) 
+            CallNote?.Invoke(_pattern.GetNoteByIndex(callIndex++));
+        else if(phase == RoundPhase.Response && conductor.CurrentBeat >= phasebeat[RoundPhase.Response]+_pattern.SlotToBeat(callIndex)) 
+            CallNote?.Invoke(_pattern.GetNoteByIndex(callIndex++));
+    }
+
+    private void OnPhaseChanged(){
+        switch(phase){
+            case RoundPhase.Transition:
+                conductor.StartAt(AudioSettings.dspTime);
+                metronome.SetTransition(phasebeat[RoundPhase.Transition]);
+            break;
+            case RoundPhase.Call:
+                callIndex = 0;
+                metronome.SetCall(phasebeat[RoundPhase.Call],_pattern.GetNotes());
+            break;
+            case RoundPhase.Response:
+                callIndex = 0;
+                metronome.SetCall(phasebeat[RoundPhase.Response],_pattern.GetNotes());
+                metronome.SetReseponse(phasebeat[RoundPhase.Response]);
+            break;
+            case RoundPhase.Result:
+                conductor.Stop();
+                _roundTimer = _resultTime;
+                RoundEnd?.Invoke(_result);
+            break;
+        }
+        Debug.Log($"PhaseChange: {phase.ToString()}");
+    }
+
 }
