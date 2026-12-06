@@ -1,4 +1,5 @@
 using System;
+using ChoirOfMan;
 using UnityEngine;
 
 /// GameScene 지휘자: 난이도 → 패턴 생성 → 라운드 실행 → 결과 반영 → 종료 판정.
@@ -9,6 +10,7 @@ public class GameSession : MonoBehaviour
     [SerializeField] private JudgementSystem judgement;
     [SerializeField] private PatternLibrary patternLibrary;
     [SerializeField] private GameModeConfig fallbackMode; // 에디터에서 GameScene 바로 실행할 때
+    [SerializeField] private HUDView hud;
 
     private GameModeBase _mode;
     private DifficultyController _difficulty;
@@ -44,6 +46,7 @@ public class GameSession : MonoBehaviour
         Score = new ScoreSystem();
         Life = new LifeSystem(config.Lives);
         sequencer.SetResultTime(config.ResultTime);
+        hud.Bind(Score,Life,sequencer);
 
         sequencer.RoundEnd += HandleRoundEnd;
         judgement.OnJudged += (note, j, err) => Score.Add(j);

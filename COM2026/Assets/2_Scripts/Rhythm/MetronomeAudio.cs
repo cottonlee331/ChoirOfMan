@@ -11,11 +11,6 @@ public class MetronomeAudio : MonoBehaviour
         public int barCount;
         public int barIdx;
         public AudioClip[] clips;
-
-        public void IndexUp() {
-            if(barIdx == clips.Length-1) return;
-            barIdx++;
-        }
     }
     [SerializeField] private Conductor conductor;
 
@@ -90,10 +85,11 @@ public class MetronomeAudio : MonoBehaviour
     {
         // TODO: 현재 BPM에 맞는 루프 클립 선택 
         AudioClip clip = cupClip;
-        foreach(var clp in bgmClips){
-            if(clp.barCount==bar && clp.bpm == bpm) {
-                clip = clp.clips[clp.barIdx];
-                clp.IndexUp();
+        for(int i = 0; i<bgmClips.Length; i++){
+            if(bgmClips[i].barCount==bar && bgmClips[i].bpm == bpm) {
+                Debug.Log($"BPM: {bpm} Bar: {bar} ClipIndex: {bgmClips[i].barIdx}");
+                clip = bgmClips[i].clips[bgmClips[i].barIdx];
+                if(bgmClips[i].barIdx<bgmClips[i].clips.Length-1) bgmClips[i].barIdx++;
             }
         }
         loopSources[0].clip = clip;

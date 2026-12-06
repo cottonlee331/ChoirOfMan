@@ -16,6 +16,7 @@ public class ScoreSystem
     public int MissCount { get; private set; }
 
     public event Action OnChanged;
+    public event Action<int,Judgement> OnJudged;
 
     public float Multiplier => Math.Min(2f, 1f + (Combo / 10) * 0.1f);
 
@@ -48,6 +49,7 @@ public class ScoreSystem
                 break;
         }
         if (Combo > MaxCombo) MaxCombo = Combo;
+        OnJudged?.Invoke(PerfectCount+GoodCount+MissCount,j);
         OnChanged?.Invoke();
     }
 

@@ -26,6 +26,7 @@ public class JudgementSystem : MonoBehaviour
     {
         if (input != null) input.OnAction += HandleInput;
         OnJudged += (note, _, _) => _pending.Remove(note);  // 판정 후 해당 노트 _pending에서 제거
+        LatencyOffset = 0;
     }
 
     private void OnDisable()
@@ -40,10 +41,12 @@ public class JudgementSystem : MonoBehaviour
         _pending.AddRange(p.GetNotes());
         _responseStartDsp = startDsp;
         _active = true;
+        Debug.Log("Judgement: BeginResponse");
     }
 
     public void EndResponse()
     {
+        Debug.Log("Judgement: EndResponse");
         _active = false;
         // TODO: 남은 _pending 전부 Miss 처리
         foreach (BeatNote note in _pending){
@@ -59,9 +62,9 @@ public class JudgementSystem : MonoBehaviour
     /// 범위가 지난 노트를 Miss 처리 (매 프레임 호출)
     public void Tick(double nowDsp)
     {
-        if (!_active) return;
+        if (!_active || _pending.Count==0) return;
         double goalDsp = NoteDsp(_pending[0]);
-        if(goalDsp+goodWindowMs<nowDsp-LatencyOffset) {
+        if(goalDsp+goodWindowMs*0.001<nowDsp-LatencyOffset) {
             double err = nowDsp-LatencyOffset-goalDsp;
             OnJudged?.Invoke(_pending[0],Judgement.Miss,err);
         }
@@ -70,15 +73,15 @@ public class JudgementSystem : MonoBehaviour
 
     private void HandleInput(BeatAction action, double inputDsp)
     {
-        if (!_active) return;
+        if (!_active || _pending.Count==0) return;
         double corrected = inputDsp - LatencyOffset;
         double nextDsp = NoteDsp(_pending[0]);
         double err = Math.Abs(nextDsp-corrected);
-        if(err<=goodWindowMs){
+        if(err<=goodWindowMs*0.001){
             Judgement judge = Judgement.Miss;
             if(_pending[0].Action == action){
                 judge = Judgement.Good;
-                if(err<=perfectWindowMs) judge = Judgement.Perfect;
+                if(err<=perfectWindowMs*0.001) judge = Judgement.Perfect;
             }
             OnJudged?.Invoke(_pending[0],judge,err);
 

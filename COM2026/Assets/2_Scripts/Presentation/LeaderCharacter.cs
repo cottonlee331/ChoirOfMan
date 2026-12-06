@@ -20,12 +20,8 @@ public class LeaderCharacter : MonoBehaviour
     private void HandleCallNote(BeatNote note) => PlayAction(note.Action);
 
     public void PlayAction(BeatAction a){
+        if(a == BeatAction.UpCup) a = BeatAction.DownCup;
+        else if(a == BeatAction.DownCup) a = BeatAction.UpCup;
         animator.SetTrigger(a.ToString());
-    }
-
-    /// "따라해!" 신호 (응답 단계 시작)
-    public void PlayCue()
-    {
-        // TODO
     }
 }

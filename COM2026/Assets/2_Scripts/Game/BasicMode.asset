@@ -20,7 +20,7 @@ MonoBehaviour:
   StartBars: 1
   MaxBars: 4
   RoundsPerLevel: 2
-  TotalLevels: 5
+  TotalLevels: 3
   Lives: 3
   FailMissThreshold: 1
   SeedPolicy: 0
