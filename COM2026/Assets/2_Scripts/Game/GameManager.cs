@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Audio;
 using UnityEngine.SceneManagement;
 
 ///DontDestroyOnLoad 싱글턴: 선택 모드, 마지막 결과, 서비스 참조, 씬 전환
@@ -13,6 +14,8 @@ public class GameManager : MonoBehaviour
     public SaveService Save { get; private set; }
     public LeaderboardClient Leaderboard { get; private set; }
     public int Level {get; set;}
+    public AudioMixer Mixer {get; private set;}
+
 
     private void Awake()
     {

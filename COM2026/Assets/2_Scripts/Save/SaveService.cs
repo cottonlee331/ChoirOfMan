@@ -8,7 +8,7 @@ public class PlayerProfile
 {
     public string PlayerId;
     public string Nickname;
-    public float BgmVolume = 0.8f;
+    public float BgmVolume = 1f;
     public float SfxVolume = 1f;
     public double LatencyOffsetMs;
     public int BestBasic;
