@@ -1,5 +1,4 @@
 using System;
-using ChoirOfMan;
 using UnityEngine;
 
 /// GameScene 지휘자: 난이도 → 패턴 생성 → 라운드 실행 → 결과 반영 → 종료 판정.
@@ -83,6 +82,7 @@ public class GameSession : MonoBehaviour
         if (r.IsFullPerfect) Score.AddBonus(ScoreSystem.FullPerfectBonus);
         if (r.Failed && _mode is MarathonMode) Life.LoseOne();
         _state.Lives = Life.Lives;
+        Debug.Log("Mode: "+_mode.ToString()+" Life: "+_state.Lives);
         _state.Level = _difficulty.Level;
         _mode.OnRoundEnd(r, _state);
 
@@ -107,6 +107,7 @@ public class GameSession : MonoBehaviour
         };
         if (GameManager.Instance != null) GameManager.Instance.LastResult = result;
         OnGameEnd?.Invoke(result);
+        Debug.Log("GameEnd");
     }
 
     private static uint ResolveSeed(GameModeConfig config)
@@ -114,7 +115,7 @@ public class GameSession : MonoBehaviour
         switch (config.SeedPolicy)
         {
             case SeedPolicy.Fixed: return config.FixedSeed;
-            case SeedPolicy.Daily: return uint.Parse(DateTime.UtcNow.ToString("yyyyMMdd"));
+            case SeedPolicy.Daily: return uint.Parse(DateTime.UtcNow.ToString("MMddmmss"));
             default: return (uint)Environment.TickCount;
         }
     }

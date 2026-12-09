@@ -63,6 +63,7 @@ public class DifficultyController
             Bpm = config.StartBpm,
             Bars = config.StartBars,
         };
+        if(_config.ModeId != "basic") CurrentSpec.Bpm = _config.StartBpm + GameManager.Instance.Level*10;
     }
 
     /// 다음 라운드 스펙. RoundsPerLevel마다 LevelUp.
@@ -83,5 +84,6 @@ public class DifficultyController
         Level++;
         if(CurrentSpec.Bars<_config.MaxBars) CurrentSpec.Bars *=2;
         else CurrentSpec.Bpm+=_config.BpmStep;
+        if(_config.ModeId != "basic") CurrentSpec.Bpm = _config.StartBpm + GameManager.Instance.Level*10;
     }
 }

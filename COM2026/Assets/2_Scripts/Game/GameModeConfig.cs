@@ -19,7 +19,7 @@ public class GameModeConfig : ScriptableObject
     public int RoundsPerLevel = 2;
     public int TotalLevels = 7;      // 기본모드 종료 레벨
     public int Lives = 3;            // 마라톤
-    public int FailMissThreshold = 1;
+    public int FailMissThreshold = 3;
 
     [Header("시드")]
     public SeedPolicy SeedPolicy = SeedPolicy.Fixed;

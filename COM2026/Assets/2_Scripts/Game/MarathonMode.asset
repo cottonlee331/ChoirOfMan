@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bbef1de8aad5f5d4baa30ae95c622b82, type: 3}
   m_Name: MarathonMode
   m_EditorClassIdentifier: Assembly-CSharp::GameModeConfig
-  ModeId: Marathon
+  ModeId: marathon
   ResultTime: 1
   StartBpm: 93
-  BpmStep: 10
+  BpmStep: 0
   MaxBpm: 133
   StartBars: 1
   MaxBars: 4

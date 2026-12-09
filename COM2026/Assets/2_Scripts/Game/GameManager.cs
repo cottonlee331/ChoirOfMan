@@ -12,6 +12,7 @@ public class GameManager : MonoBehaviour
     public GameResult LastResult { get; set; }
     public SaveService Save { get; private set; }
     public LeaderboardClient Leaderboard { get; private set; }
+    public int Level {get; set;}
 
     private void Awake()
     {
@@ -33,12 +34,10 @@ public class GameManager : MonoBehaviour
         SceneManager.LoadScene(ToSceneName(id));
     }
 
-    private static string ToSceneName(SceneId id)
-    {
-        switch (id)
-        {
+    private static string ToSceneName(SceneId id){
+        switch (id){
             case SceneId.GameScene: return "MainGame"; // 현재 프로젝트의 Scenes/MainGame.unity
-            default: return "TitleScene";             // TODO: 타이틀 씬 만들면 이름 맞추기
+            default: return "Title";
         }
     }
 }
