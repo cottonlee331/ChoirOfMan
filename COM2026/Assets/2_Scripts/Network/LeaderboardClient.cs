@@ -1,107 +1,83 @@
-using System.Text;
 using System;
-using UnityEngine.Networking;
-using UnityEngine;
+using System.Diagnostics;
+using Unity.Services.Authentication;
+using Unity.Services.Core;
+using Unity.Services.Leaderboards;
+using Unity.Services.Leaderboards.Exceptions;
 
-// 리더보드 DTO와 REST 클라이언트
-// JsonUtility용 DTO. 필드명은 서버 JSON 키와 맞춤 (camelCase).
+public class LeaderboardClient {
 
-[Serializable]
-public class ScoreSubmitRequest
-{
-    public string playerId;
-    public string nickname;
-    public string mode;
-    public int score;
-    public int maxCombo;
-    public float accuracy;
-    public int rounds;
-    public uint seed;
-    public string clientVersion;
-}
-
-[Serializable]
-public class SubmitResponse
-{
-    public int rank;
-    public bool isNewBest;
-}
-
-[Serializable]
-public class LeaderboardEntry
-{
-    public int rank;
-    public string nickname;
-    public int score;
-    public int maxCombo;
-}
-
-/// <summary>JsonUtility는 최상위 배열을 못 읽어서 객체로 감쌈</summary>
-[Serializable]
-public class LeaderboardResponse
-{
-    public LeaderboardEntry[] entries;
-}
-
-[Serializable]
-public class MyRankResponse
-{
-    public int rank;
-    public int score;
-}
-
-/// <summary>
-/// REST 리더보드 클라이언트. 실패하면 null 반환 → UI에서 "오프라인" 표시.
-/// </summary>
-public class LeaderboardClient
-{
-    private readonly ApiConfig _config;
-    private readonly SaveService _save;
-
-    public LeaderboardClient(ApiConfig config, SaveService save)
-    {
-        _config = config;
-        _save = save;
+    private const string BoardId = "COM2026";
+    private readonly GameManager gm;
+    public LeaderboardClient(){
+        gm = GameManager.Instance;
+        Init();
     }
 
-    public async Awaitable<SubmitResponse> SubmitScore(ScoreSubmitRequest req)
-    {
-        string json = JsonUtility.ToJson(req);
-        using (var www = new UnityWebRequest(Url("/api/scores"), UnityWebRequest.kHttpVerbPOST))
-        {
-            www.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
-            www.downloadHandler = new DownloadHandlerBuffer();
-            www.SetRequestHeader("Content-Type", "application/json");
-            return await Send<SubmitResponse>(www);
+    private async void Init(){
+        string code = gm.Save.Profile.UserName;
+        
+        await UnityServices.InitializeAsync();
+        try{
+            await AuthenticationService.Instance.SignInWithUsernamePasswordAsync("user"+code,code+"Aa1!");
+            UnityEngine.Debug.Log("SignIn Success: "+code);
+        }
+        catch{
+            await AuthenticationService.Instance.SignInAnonymouslyAsync();
+            await AuthenticationService.Instance.AddUsernamePasswordAsync("user"+code,code+"Aa1!");
+            await AuthenticationService.Instance.UpdatePlayerNameAsync(gm.Save.Profile.Nickname);
+            UnityEngine.Debug.Log("New Account: "+code);
+        }
+        //SignInWithBackupCode("ZefD-SCnI-yQ6P");
+        ChangeNickname("녹토마");
+    }
+
+    public async void SignInWithBackupCode(string code){
+        AuthenticationService.Instance.SignOut();
+        try{
+            await AuthenticationService.Instance.SignInWithUsernamePasswordAsync("user"+code,code+"Aa1!");
+            UnityEngine.Debug.Log("로그인 성공: "+code);
+        }
+        catch(AuthenticationException e){
+            UnityEngine.Debug.LogError("인증 실패: "+e.Message);
+        }
+        catch(RequestFailedException e){
+            UnityEngine.Debug.LogError("요청 실패: "+e.Message);
+        }
+        gm.Save.Profile.UserName = code;
+        string nickName = AuthenticationService.Instance.PlayerName;
+        int i = nickName.LastIndexOf('#');
+        gm.Save.Profile.Nickname = i>0?nickName.Substring(0,i):nickName;
+        gm.Save.Save();
+        try{
+            var entry = await LeaderboardsService.Instance.GetPlayerScoreAsync(BoardId);
+            gm.Save.Profile.BestScore = (int)Math.Floor(entry.Score);
+        }
+        catch(LeaderboardsException e) when (e.Reason == LeaderboardsExceptionReason.EntryNotFound){
+            gm.Save.Profile.BestScore = 0;
+        }
+        gm.Save.Save();
+
+        // TODO: HUD refresh
+    }
+
+    public async void ChangeNickname(string newName){
+        try{
+            await AuthenticationService.Instance.UpdatePlayerNameAsync(newName);
+            gm.Save.Profile.Nickname = newName;
+            gm.Save.Save();
+        }
+        catch(Exception e){
+            UnityEngine.Debug.LogError("닉네임 갱신 실패: "+e.Message);
         }
     }
 
-    public async Awaitable<LeaderboardResponse> FetchTop(string modeId, int limit)
-    {
-        using (var www = UnityWebRequest.Get(Url($"/api/leaderboard?mode={modeId}&limit={limit}")))
-            return await Send<LeaderboardResponse>(www);
-    }
-
-    public async Awaitable<MyRankResponse> FetchMe(string modeId)
-    {
-        string playerId = _save != null ? _save.Profile.PlayerId : string.Empty;
-        using (var www = UnityWebRequest.Get(Url($"/api/leaderboard/me?mode={modeId}&playerId={playerId}")))
-            return await Send<MyRankResponse>(www);
-    }
-
-    private string Url(string path) => (_config != null ? _config.BaseUrl.TrimEnd('/') : string.Empty) + path;
-
-    private async Awaitable<T> Send<T>(UnityWebRequest www) where T : class
-    {
-        www.timeout = _config != null ? _config.TimeoutSec : 5;
-        var op = www.SendWebRequest();
-        while (!op.isDone) await Awaitable.NextFrameAsync();
-
-        if (www.result != UnityWebRequest.Result.Success)
-        {
-            Debug.LogWarning($"[Leaderboard] {www.url} 실패: {www.error}");
-            return null;
+    async void SubmitScore(int score){
+        try{
+            await LeaderboardsService.Instance.AddPlayerScoreAsync(BoardId,score);
         }
-        return JsonUtility.FromJson<T>(www.downloadHandler.text);
+        catch(Exception e){
+            UnityEngine.Debug.LogError("점수 제출 오류: "+e.Message);
+        }
     }
 }

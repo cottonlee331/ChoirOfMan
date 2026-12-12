@@ -7,12 +7,12 @@ using UnityEngine;
 public class PlayerProfile
 {
     public string PlayerId;
-    public string Nickname;
+    public string UserName;
+    public string Nickname = "익명의토끼바라";
     public float BgmVolume = 1f;
     public float SfxVolume = 1f;
     public double LatencyOffsetMs;
-    public int BestBasic;
-    public int BestMarathon;
+    public int BestScore;
     public List<string> EquippedCostumes = new List<string>();
 }
 
@@ -31,9 +31,24 @@ public class SaveService
 
         if (string.IsNullOrEmpty(Profile.PlayerId))
         {
-            Profile.PlayerId = Guid.NewGuid().ToString("N");
+            Profile.PlayerId = Guid.NewGuid().ToString("D");
             Save();
         }
+        if (string.IsNullOrEmpty(Profile.UserName)){  
+            GenerateUserName();
+            Save();
+        }
+    }
+
+    public void GenerateUserName(){
+        string charPool = "ASDFGHJKLQWERTYUIOPZXCVBNMasdfghjklqwertyuiopzxcvbnm0123456789";
+        var rng = new System.Random();
+        char[] chars = new char[14];
+        for(int i = 0; i<14; i++){
+            if(i%5==4) chars[i] = '-';
+            else chars[i] = charPool[rng.Next(0,charPool.Length)];
+        }
+        Profile.UserName = new string(chars);
     }
 
     public void Save()

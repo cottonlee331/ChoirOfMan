@@ -50,19 +50,19 @@ namespace ChoirOfMan
             var gm = GameManager.Instance;
             if (gm == null || _result == null) return;
 
-            var req = new ScoreSubmitRequest
-            {
-                playerId = gm.Save.Profile.PlayerId,
-                nickname = gm.Save.Profile.Nickname,
-                mode = _result.ModeId,
-                score = _result.Score,
-                maxCombo = _result.MaxCombo,
-                accuracy = _result.Accuracy,
-                rounds = _result.Rounds,
-                seed = _result.Seed,
-                clientVersion = Application.version
-            };
-            SubmitResponse res = await gm.Leaderboard.SubmitScore(req);
+            // var req = new ScoreSubmitRequest
+            // {
+            //     playerId = gm.Save.Profile.PlayerId,
+            //     nickname = gm.Save.Profile.Nickname,
+            //     mode = _result.ModeId,
+            //     score = _result.Score,
+            //     maxCombo = _result.MaxCombo,
+            //     accuracy = _result.Accuracy,
+            //     rounds = _result.Rounds,
+            //     seed = _result.Seed,
+            //     clientVersion = Application.version
+            // };
+            // SubmitResponse res = await gm.Leaderboard.SubmitScore(req);
             // TODO: res == null → "오프라인" + 다시 시도 버튼, 아니면 순위 표시
         }
 

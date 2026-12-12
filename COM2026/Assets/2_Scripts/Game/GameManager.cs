@@ -29,7 +29,7 @@ public class GameManager : MonoBehaviour
 
         Save = new SaveService();
         Save.Load();
-        Leaderboard = new LeaderboardClient(apiConfig, Save);
+        Leaderboard = new LeaderboardClient();
     }
 
     public void LoadScene(SceneId id)

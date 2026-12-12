@@ -114,8 +114,8 @@ namespace ChoirOfMan
             var gm = GameManager.Instance;
             if (gm == null) return;
 
-            LeaderboardResponse top = await gm.Leaderboard.FetchTop(modeId, 50);
-            MyRankResponse me = await gm.Leaderboard.FetchMe(modeId);
+            //LeaderboardResponse top = await gm.Leaderboard.FetchTop(modeId, 50);
+            //MyRankResponse me = await gm.Leaderboard.FetchMe(modeId);
             // TODO: null이면 "오프라인", 아니면 목록/내 순위 표시
         }
     }
