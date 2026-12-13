@@ -13,6 +13,7 @@ public class Conductor : MonoBehaviour {
     private readonly List<TempoSegment> _segments = new List<TempoSegment>();
     private int _lastBeat = int.MinValue;
     private bool _running;
+    private double pauseStartDsp;
 
     public double Bpm { get; private set; } = 90;
     public double CurrentBeat => _running ? DspToBeat(SmoothedDspTime) : 0;
@@ -37,6 +38,19 @@ public class Conductor : MonoBehaviour {
         _running = true;
     }
     public void Stop() => _running = false;
+    public void Pause(){
+        _running = false;
+        pauseStartDsp = AudioSettings.dspTime;
+    }
+    public double Resume(){
+        _running = true;
+        double duration = AudioSettings.dspTime - pauseStartDsp;
+        var seg = FindSegmentByBeat(CurrentBeat);
+        _segments.Clear();
+        seg.StartDsp +=duration;
+        _segments.Add(seg);
+        return duration;
+    }
 
     //atBeat 지점부터 bpm으로 템포 변경 (보통 라운드 경계 = 마디 시작)
     public void SetTempo(double bpm, double atBeat){

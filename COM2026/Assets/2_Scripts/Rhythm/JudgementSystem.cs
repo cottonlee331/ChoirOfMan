@@ -9,8 +9,8 @@ public class JudgementSystem : MonoBehaviour
     [SerializeField] private InputReader input;
 
     [Header("판정 범위 (ms)")]
-    [SerializeField] private double perfectWindowMs = 45;
-    [SerializeField] private double goodWindowMs = 100;
+    [SerializeField] private double perfectWindowMs = 100;
+    [SerializeField] private double goodWindowMs = 200;
 
     /// 캘리브레이션 결과 (초 단위)
     public double LatencyOffset { get; set; }
@@ -42,6 +42,11 @@ public class JudgementSystem : MonoBehaviour
         _responseStartDsp = startDsp;
         _active = true;
         Debug.Log("Judgement: BeginResponse");
+    }
+
+
+    public void ResumeResponse(double pauseDuration){
+        _responseStartDsp += pauseDuration;
     }
 
     public void EndResponse()

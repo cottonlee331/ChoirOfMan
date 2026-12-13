@@ -15,7 +15,7 @@ public class MetronomeAudio : MonoBehaviour
     [SerializeField] private Conductor conductor;
 
     [Header("반주 (BPM 단계별 1마디 루프)")]
-    [SerializeField] private AudioSource[] loopSources = new AudioSource[2]; // 번갈아 쓰는 2개 이상
+    [SerializeField] private AudioSource loopSource;
     [SerializeField] private BgmClip[] bgmClips;
 
     [Header("트랜지션")]
@@ -35,10 +35,7 @@ public class MetronomeAudio : MonoBehaviour
         loopPool.transform.SetParent(transform);
         var src = loopPool.AddComponent<AudioSource>();
         src.playOnAwake = false;
-        loopSources[0] = src;
-        src = loopPool.AddComponent<AudioSource>();
-        src.playOnAwake = false;
-        loopSources[1] = src;
+        loopSource = src;
 
         GameObject transitionPool = new GameObject("TransitionAudioPool");
         transitionPool.transform.SetParent(transform);
@@ -63,22 +60,35 @@ public class MetronomeAudio : MonoBehaviour
         sfxSource.clip = cupClip;
     }
 
+    public void StopAllScheduled(){
+        for(int i = 0; i<transitionSources.Length; i++) transitionSources[i].Stop();
+        for(int j = 0; j<transitionSources.Length; j++) callSources[j].Stop();
+    }
+    public void PauseBGM(){
+        loopSource.Pause();
+    }
+
+    public void ResumeBGM(){
+        loopSource.UnPause();
+    }
+
     public void SetTransition(float beat){
         for(int i = 0; i<4; i++){
+            if(i<conductor.CurrentBeat) continue;
             transitionSources[i].clip = transitionClip;
             transitionSources[i].PlayScheduled(conductor.BeatToDsp(beat+i));
         }
     }
 
     public void SetCall(float beat, List<BeatNote> beatNotes){
-        loopSources[0].PlayScheduled(conductor.BeatToDsp(beat));
         for(int i = 0; i<beatNotes.Count; i++){
+            if(beatNotes[i].Beat<conductor.CurrentBeat) continue;
             if(beatNotes[i].Type == NoteType.Hit)callSources[i].PlayScheduled(conductor.BeatToDsp(beat+beatNotes[i].Beat));
         }
     }
 
-    public void SetReseponse(float beat){
-        loopSources[1].PlayScheduled(conductor.BeatToDsp(beat));
+    public void SetBgm(float beat){
+        loopSource.PlayScheduled(conductor.BeatToDsp(beat));
     }
 
     public void SetBarClip(int bar, float bpm)
@@ -92,8 +102,7 @@ public class MetronomeAudio : MonoBehaviour
                 if(bgmClips[i].barIdx<bgmClips[i].clips.Length-1) bgmClips[i].barIdx++;
             }
         }
-        loopSources[0].clip = clip;
-        loopSources[1].clip = clip;
+        loopSource.clip = clip;
     }
 
 

@@ -19,6 +19,7 @@ public class RoundSequencer : MonoBehaviour
 
     private float _resultTime;
     private float _roundTimer;
+    private bool _isPause = false;
 
     public RoundPhase? Phase => phase;
 
@@ -40,6 +41,27 @@ public class RoundSequencer : MonoBehaviour
         judgement.OnJudged -= (_, judge, _) => OnJudged(judge);
     }
 
+
+    public void PauseRound(){
+        _isPause = true;
+        Time.timeScale = 0;
+        conductor.Pause();
+        metronome.PauseBGM();
+        metronome.StopAllScheduled();
+    }
+
+    public void ResumeRound(){
+        double duration = conductor.Resume();
+        if(phase == RoundPhase.Transition) metronome.SetTransition(phasebeat[RoundPhase.Transition]);
+        if(phase == RoundPhase.Call) metronome.SetCall(phasebeat[RoundPhase.Call],_pattern.GetNotes());
+        if(phase == RoundPhase.Response) {
+            metronome.SetCall(phasebeat[RoundPhase.Response],_pattern.GetNotes());
+            judgement.ResumeResponse(duration);
+        }
+        metronome.ResumeBGM();
+        Time.timeScale = 1;
+        _isPause = false;
+    }
     public void SetResultTime(float time) => _resultTime = time;
 
     public void PlayRound(RoundSpec spec, BeatPattern p)
@@ -104,6 +126,7 @@ public class RoundSequencer : MonoBehaviour
 
     private void Update()
     {
+        if(_isPause) return;
         judgement.Tick(conductor.SmoothedDspTime);
         if(phase == RoundPhase.Result){
             _roundTimer -= Time.deltaTime;
@@ -127,11 +150,12 @@ public class RoundSequencer : MonoBehaviour
             case RoundPhase.Call:
                 callIndex = 0;
                 metronome.SetCall(phasebeat[phase],_pattern.GetNotes());
+                metronome.SetBgm(phasebeat[phase]);
             break;
             case RoundPhase.Response:
                 callIndex = 0;
                 metronome.SetCall(phasebeat[phase],_pattern.GetNotes());
-                metronome.SetReseponse(phasebeat[phase]);
+                metronome.SetBgm(phasebeat[phase]);
                 judgement.BeginResponse(_pattern,conductor.BeatToDsp(phasebeat[phase]));
             break;
             case RoundPhase.Result:
