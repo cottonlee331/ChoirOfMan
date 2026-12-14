@@ -18,6 +18,11 @@ public class MetronomeAudio : MonoBehaviour
     [SerializeField] private AudioSource loopSource;
     [SerializeField] private BgmClip[] bgmClips;
 
+    [Header("라운드 결과")]
+    [SerializeField] private AudioSource roundSource;
+    [SerializeField] private AudioClip[] roundClips;
+    [SerializeField] private AudioClip sessionResultClip;
+
     [Header("트랜지션")]
     [SerializeField] private AudioSource[] transitionSources = new AudioSource[4];
     [SerializeField] private AudioClip transitionClip;
@@ -36,6 +41,14 @@ public class MetronomeAudio : MonoBehaviour
         var src = loopPool.AddComponent<AudioSource>();
         src.playOnAwake = false;
         loopSource = src;
+        loopSource.outputAudioMixerGroup = GameManager.Instance.bgmGroup;
+
+        GameObject roundPool = new GameObject("RoundPool");
+        roundPool.transform.SetParent(transform);
+        src = roundPool.AddComponent<AudioSource>();
+        src.playOnAwake = false;
+        roundSource = src;
+        roundSource.outputAudioMixerGroup = GameManager.Instance.sfxGroup;
 
         GameObject transitionPool = new GameObject("TransitionAudioPool");
         transitionPool.transform.SetParent(transform);
@@ -43,6 +56,7 @@ public class MetronomeAudio : MonoBehaviour
             src = transitionPool.AddComponent<AudioSource>();
             src.playOnAwake = false;
             transitionSources[i] = src;
+            transitionSources[i].outputAudioMixerGroup = GameManager.Instance.sfxGroup;
         }
 
         GameObject callPool = new GameObject("CallAudioPool");
@@ -52,18 +66,23 @@ public class MetronomeAudio : MonoBehaviour
             src.playOnAwake = false;
             src.clip = cupClip;
             callSources[i] = src;
+            callSources[i].outputAudioMixerGroup = GameManager.Instance.sfxGroup;
         }
 
         src = callPool.AddComponent<AudioSource>();
         src.playOnAwake = false;
         sfxSource = src;
         sfxSource.clip = cupClip;
+        sfxSource.outputAudioMixerGroup = GameManager.Instance.sfxGroup;
     }
 
-    public void StopAllScheduled(){
+    public void StopAllScheduledSFX(){
         for(int i = 0; i<transitionSources.Length; i++) transitionSources[i].Stop();
-        for(int j = 0; j<transitionSources.Length; j++) callSources[j].Stop();
+        for(int j = 0; j<callSources.Length; j++) callSources[j].Stop();
+
     }
+
+    public void StopScheduledBGM() => loopSource.Stop();
     public void PauseBGM(){
         loopSource.Pause();
     }
@@ -82,7 +101,7 @@ public class MetronomeAudio : MonoBehaviour
 
     public void SetCall(float beat, List<BeatNote> beatNotes){
         for(int i = 0; i<beatNotes.Count; i++){
-            if(beatNotes[i].Beat<conductor.CurrentBeat) continue;
+            if(beat+beatNotes[i].Beat<conductor.CurrentBeat) continue;
             if(beatNotes[i].Type == NoteType.Hit)callSources[i].PlayScheduled(conductor.BeatToDsp(beat+beatNotes[i].Beat));
         }
     }
@@ -99,10 +118,23 @@ public class MetronomeAudio : MonoBehaviour
             if(bgmClips[i].barCount==bar && bgmClips[i].bpm == bpm) {
                 Debug.Log($"BPM: {bpm} Bar: {bar} ClipIndex: {bgmClips[i].barIdx}");
                 clip = bgmClips[i].clips[bgmClips[i].barIdx];
-                if(bgmClips[i].barIdx<bgmClips[i].clips.Length-1) bgmClips[i].barIdx++;
+                bgmClips[i].barIdx = (bgmClips[i].barIdx+1)%bgmClips[i].clips.Length ;
             }
         }
         loopSource.clip = clip;
+    }
+
+    public void PlayRoundResultSFX(RoundResult result){
+        AudioClip clip;
+        if(result.IsFullPerfect) clip = roundClips[1];
+        else if(result.Failed) clip = roundClips[2];
+        else clip = roundClips[0];
+
+        roundSource.PlayOneShot(clip);
+    }
+
+    public void PlaySessionResultSFX(){
+        roundSource.PlayOneShot(sessionResultClip);
     }
 
 

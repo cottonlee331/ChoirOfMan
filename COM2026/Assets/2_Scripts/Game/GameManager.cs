@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.SceneManagement;
@@ -14,7 +15,13 @@ public class GameManager : MonoBehaviour
     public SaveService Save { get; private set; }
     public LeaderboardClient Leaderboard { get; private set; }
     public int Level {get; set;}
-    public AudioMixer Mixer {get; private set;}
+
+    public AudioMixer Mixer =>mixer;
+    [SerializeField] private AudioMixer mixer;
+    public AudioMixerGroup bgmGroup;
+    public AudioMixerGroup sfxGroup;
+    const string BgmParam = "BgmVolume";   // 믹서에서 Expose한 이름과 동일해야 함
+    const string SfxParam = "SfxVolume";
 
 
     private void Awake()
@@ -29,7 +36,11 @@ public class GameManager : MonoBehaviour
 
         Save = new SaveService();
         Save.Load();
+    }
+
+    public async Task SetLeaderboard(){
         Leaderboard = new LeaderboardClient();
+        await Leaderboard.Init();
     }
 
     public void LoadScene(SceneId id)

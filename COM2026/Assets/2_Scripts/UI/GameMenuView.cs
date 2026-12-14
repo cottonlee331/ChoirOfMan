@@ -1,47 +1,100 @@
+using System;
+using System.Collections;
+using TMPro;
+using Unity.Services.Leaderboards.Exceptions;
 using UnityEngine;
 
-// GameScene 오버레이: 일시정지 패널 + 결과 패널
-namespace ChoirOfMan
-{
-    public class GameMenuView : MonoBehaviour
+public class GameMenuView : MonoBehaviour
     {
         [SerializeField] private GameSession session;
+        [SerializeField] private MetronomeAudio metronome;
         [SerializeField] private GameObject pausePanel;
         [SerializeField] private GameObject resultPanel;
 
+        [SerializeField] private GameObject[] resultOffObjs;
+
+        [SerializeField] private TMP_Text scoreText;
+        [SerializeField] private TMP_Text detailText;
+        [SerializeField] private GameObject NewRecordIndicator;
+
+        [SerializeField] private GameObject submitWindow;
+        [SerializeField] private TMP_Text submitTitle;
+        [SerializeField] private TMP_Text submitDesc;
+        [SerializeField] private GameObject[] submitButtonGroup = new GameObject[2];
+
         private GameResult _result;
 
-        private void OnEnable()
-        {
+        private void Awake(){
+            for(int i = 0; i<resultOffObjs.Length; i++){
+                resultOffObjs[i].SetActive(true);
+            }
+            resultPanel.SetActive(true);
+            submitWindow.SetActive(false);
+            NewRecordIndicator.SetActive(false);
+            resultPanel.SetActive(false);
+        }
+
+        private void OnEnable(){
             if (session != null) session.OnGameEnd += ShowResult;
         }
 
-        private void OnDisable()
-        {
+        private void OnDisable(){
             if (session != null) session.OnGameEnd -= ShowResult;
-        }
-
-        // ---------- 일시정지 ----------
-
-        public void OpenPause()
-        {
-            session?.Pause();
-            if (pausePanel != null) pausePanel.SetActive(true);
-        }
-
-        public void OnClickContinue()
-        {
-            if (pausePanel != null) pausePanel.SetActive(false);
-            session?.Resume();
         }
 
         // ---------- 결과 ----------
 
-        public void ShowResult(GameResult r)
-        {
+        private void ShowResult(GameResult r){
+            for(int i = 0; i<resultOffObjs.Length; i++){
+                resultOffObjs[i].SetActive(false);
+            }
             _result = r;
             if (resultPanel != null) resultPanel.SetActive(true);
-            // TODO: 점수, 최대 콤보, 정확도, 등급 표시
+            StartCoroutine(ResultCoroutine(r));
+        }
+
+        private IEnumerator ResultCoroutine(GameResult r)
+        {   
+            bool isNewRecord = r.Score>GameManager.Instance.Save.Profile.BestScore[GameManager.Instance.Level];
+            metronome.PlaySessionResultSFX();
+            if(isNewRecord) NewRecordIndicator.SetActive(true);
+            scoreText.text = r.Score.ToString();
+            detailText.text = "";
+            string level = "";
+            switch(GameManager.Instance.Level){
+                case 0: level = "Easy"; break;
+                case 1: level = "Normal"; break;
+                case 2: level = "Hard"; break;
+            }
+            yield return new WaitForSeconds(0.3f);
+            metronome.PlaySessionResultSFX();
+            detailText.text = $"MaxCombo: {r.MaxCombo}";
+
+            yield return new WaitForSeconds(0.3f);
+            metronome.PlaySessionResultSFX();
+            detailText.text += $"\nLevel: {level}";
+
+            yield return new WaitForSeconds(0.3f);
+            metronome.PlaySessionResultSFX();
+            detailText.text += $"\nAccuracy: {r.Accuracy:F2}";
+
+            yield return new WaitForSeconds(0.3f);
+            metronome.PlaySessionResultSFX();
+            detailText.text += $"\nRounds: {r.Rounds}";
+            
+            if(isNewRecord) {
+                yield return new WaitForSeconds(1f);
+                metronome.PlaySessionResultSFX();
+                submitWindow.SetActive(true);
+                submitButtonGroup[1].SetActive(false);
+                submitButtonGroup[0].SetActive(true);
+                submitTitle.text = "신기록 달성!";
+                submitDesc.text = "점수를 랭킹에 등록할까요?";
+            }
+        }
+
+        public void OnSubmitButton(){
+            submitDesc.text = "점수를 등록중입니다.";
             SubmitScore();
         }
 
@@ -49,6 +102,20 @@ namespace ChoirOfMan
         {
             var gm = GameManager.Instance;
             if (gm == null || _result == null) return;
+
+            if(gm.Leaderboard == null) await gm.SetLeaderboard();
+            try{
+                await gm.Leaderboard.SubmitScore(_result.Score,gm.Level);
+                submitTitle.text = "등록 성공!";
+                submitDesc.text = "";
+                metronome.PlaySessionResultSFX();
+                submitButtonGroup[0].SetActive(false);
+                submitButtonGroup[1].SetActive(true);
+            }
+            catch(LeaderboardsException e){
+                submitTitle.text = "등록 실패";
+                submitDesc.text = e.Reason.ToString()+"\n다시 시도할까요?";
+            }
 
             // var req = new ScoreSubmitRequest
             // {
@@ -68,7 +135,8 @@ namespace ChoirOfMan
 
         // ---------- 공통 버튼 ----------
 
+        public void Unpause() => Time.timeScale = 1f;
+
         public void OnClickRestart() => GameManager.Instance?.LoadScene(SceneId.GameScene);
         public void OnClickTitle() => GameManager.Instance?.LoadScene(SceneId.TitleScene);
     }
-}

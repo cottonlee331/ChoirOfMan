@@ -59,6 +59,12 @@ public class SettingsView : MonoBehaviour
         _caliAction.performed+=_=>OnCaliBeatButton();
     }
 
+    void Start(){
+        var gm = GameManager.Instance;
+        gm.Mixer.SetFloat("BgmVolume",ToDecibel(gm.Save.Profile.BgmVolume));
+        gm.Mixer.SetFloat("SfxVolume",ToDecibel(gm.Save.Profile.SfxVolume));
+    }
+
     void Update(){
         if(isCalibration && discriptionWindow.activeSelf && conductor.CurrentBeat>3.5) discriptionWindow.SetActive(false);
     }
@@ -70,7 +76,7 @@ public class SettingsView : MonoBehaviour
         if (gm == null) return;
         gm.Save.Profile.BgmVolume = v;
         gm.Save.Save();
-        //gm.Mixer.SetFloat("BgmVolume",ToDecibel(v));
+        gm.Mixer.SetFloat("BgmVolume",ToDecibel(v));
         Debug.Log(v);
         Refresh();
     }
@@ -80,7 +86,7 @@ public class SettingsView : MonoBehaviour
         if (gm == null) return;
         gm.Save.Profile.SfxVolume = v;
         gm.Save.Save();
-        //gm.Mixer.SetFloat("SfxVolume",ToDecibel(v));
+        gm.Mixer.SetFloat("SfxVolume",ToDecibel(v));
         Refresh();
     }
 
@@ -98,6 +104,8 @@ public class SettingsView : MonoBehaviour
     public void OnCloseSetting(){
         if(calibrationContent.activeSelf){
             StopAllCoroutines();
+            conductor.Stop();
+            isCalibration = false;
             calibrationContent.SetActive(false);
             settingContent.SetActive(true);
             Refresh();
@@ -152,7 +160,6 @@ public class SettingsView : MonoBehaviour
 
     public void OnCaliBeatButton() {
         if(!isCalibration) return;
-        Debug.Log("CalliAction");
         int beat = (int) Math.Round(conductor.CurrentBeat);
         if(beat<4 || beat>=4+tapCount) return;
         double offset  = conductor.BeatToDsp(conductor.CurrentBeat) - conductor.BeatToDsp(beat);

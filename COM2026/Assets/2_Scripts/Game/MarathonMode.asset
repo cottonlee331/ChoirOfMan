@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: MarathonMode
   m_EditorClassIdentifier: Assembly-CSharp::GameModeConfig
   ModeId: marathon
-  ResultTime: 1
+  ResultTime: 1.5
   StartBpm: 93
   BpmStep: 0
   MaxBpm: 133
@@ -22,6 +22,6 @@ MonoBehaviour:
   RoundsPerLevel: 2
   TotalLevels: 7
   Lives: 3
-  FailMissThreshold: 1
+  FailMissThreshold: 3
   SeedPolicy: 0
   FixedSeed: 20261127

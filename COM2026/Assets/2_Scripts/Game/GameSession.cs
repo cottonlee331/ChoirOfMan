@@ -59,16 +59,6 @@ public class GameSession : MonoBehaviour
         PlayNextRound();
     }
 
-    public void Pause()
-    {
-        // TODO: AudioListener.pause = true, 일시정지 패널 표시
-    }
-
-    public void Resume()
-    {
-        // TODO: 현재 라운드를 처음부터 재시작 (1마디 카운트인)
-    }
-
     private void PlayNextRound()
     {
         RoundSpec spec = _difficulty.NextRound();
@@ -93,6 +83,7 @@ public class GameSession : MonoBehaviour
     private void EndGame()
     {
         sequencer.RoundEnd -= HandleRoundEnd;
+        sequencer.EndGame();
         conductor.Stop();
 
         var result = new GameResult

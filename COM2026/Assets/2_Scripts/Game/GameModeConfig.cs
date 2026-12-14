@@ -4,7 +4,7 @@ using UnityEngine;
 public class GameModeConfig : ScriptableObject
 {
     public string ModeId = "basic";
-    public float ResultTime = 1f;
+    public float ResultTime = 1.5f;
 
     [Header("BPM")]
     public int StartBpm = 93;

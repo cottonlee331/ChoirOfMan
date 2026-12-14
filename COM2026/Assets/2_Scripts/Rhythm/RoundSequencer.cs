@@ -8,6 +8,7 @@ public class RoundSequencer : MonoBehaviour
     [SerializeField] private Conductor conductor;
     [SerializeField] private JudgementSystem judgement;
     [SerializeField] private MetronomeAudio metronome;
+    [SerializeField] private InputReader inputReader;
 
     private RoundPhase? phase = null;
     private RoundSpec _spec;
@@ -46,23 +47,32 @@ public class RoundSequencer : MonoBehaviour
         _isPause = true;
         Time.timeScale = 0;
         conductor.Pause();
-        metronome.PauseBGM();
-        metronome.StopAllScheduled();
+        inputReader.gameObject.SetActive(false);
+        if(phase == RoundPhase.Transition) metronome.StopScheduledBGM();
+        else metronome.PauseBGM();
+        metronome.StopAllScheduledSFX();
     }
 
     public void ResumeRound(){
         double duration = conductor.Resume();
-        if(phase == RoundPhase.Transition) metronome.SetTransition(phasebeat[RoundPhase.Transition]);
+        if(phase == RoundPhase.Transition) {
+            metronome.SetTransition(phasebeat[RoundPhase.Transition]);
+            metronome.SetCall(phasebeat[RoundPhase.Response],_pattern.GetNotes());
+            metronome.SetBgm(phasebeat[RoundPhase.Response]);
+        }
         if(phase == RoundPhase.Call) metronome.SetCall(phasebeat[RoundPhase.Call],_pattern.GetNotes());
         if(phase == RoundPhase.Response) {
             metronome.SetCall(phasebeat[RoundPhase.Response],_pattern.GetNotes());
             judgement.ResumeResponse(duration);
+            metronome.ResumeBGM();
         }
-        metronome.ResumeBGM();
+        inputReader.gameObject.SetActive(true);
         Time.timeScale = 1;
         _isPause = false;
     }
     public void SetResultTime(float time) => _resultTime = time;
+
+    public void EndGame() => phase = null;
 
     public void PlayRound(RoundSpec spec, BeatPattern p)
     {
@@ -145,6 +155,8 @@ public class RoundSequencer : MonoBehaviour
             case RoundPhase.Transition:
                 conductor.StartAt(AudioSettings.dspTime);
                 metronome.SetTransition(phasebeat[phase]);
+                metronome.SetCall(phasebeat[RoundPhase.Response],_pattern.GetNotes());
+                metronome.SetBgm(phasebeat[RoundPhase.Response]);
                 TransitionBeat?.Invoke();
             break;
             case RoundPhase.Call:
@@ -154,14 +166,15 @@ public class RoundSequencer : MonoBehaviour
             break;
             case RoundPhase.Response:
                 callIndex = 0;
-                metronome.SetCall(phasebeat[phase],_pattern.GetNotes());
-                metronome.SetBgm(phasebeat[phase]);
+                //metronome.SetCall(phasebeat[phase],_pattern.GetNotes());
+                //metronome.SetBgm(phasebeat[phase]);
                 judgement.BeginResponse(_pattern,conductor.BeatToDsp(phasebeat[phase]));
             break;
             case RoundPhase.Result:
                 judgement.EndResponse();
                 conductor.Stop();
                 _roundTimer = _resultTime;
+                metronome.PlayRoundResultSFX(_result);
                 RoundEnd?.Invoke(_result);
             break;
         }

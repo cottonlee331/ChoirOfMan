@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: BasicMode
   m_EditorClassIdentifier: Assembly-CSharp::GameModeConfig
   ModeId: basic
-  ResultTime: 1
+  ResultTime: 1.5
   StartBpm: 93
   BpmStep: 10
   MaxBpm: 133

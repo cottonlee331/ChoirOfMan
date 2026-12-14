@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Threading.Tasks;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,6 +12,16 @@ namespace ChoirOfMan
         [SerializeField] private GameModeConfig basicMode;
         [SerializeField] private GameModeConfig marathonMode;
         [SerializeField] private GameObject leaderboardPanel;
+
+        [SerializeField] private GameObject accountWindow;
+        [SerializeField] private TMP_InputField accountField;
+        [SerializeField] private TMP_Text accountCodeText;
+        [SerializeField] private TMP_Text accountDescText;
+
+        [SerializeField] private GameObject nickNameWindow;
+        [SerializeField] private TMP_InputField nickNameField;
+        [SerializeField] private TMP_Text nickNameDescText;
+
         [SerializeField] RectTransform[] titleObj = new RectTransform[2];
         [SerializeField] RectTransform levelObj;
 
@@ -21,14 +33,14 @@ namespace ChoirOfMan
         float levelOrgX;
         Coroutine levelCoroutine = null;
 
+        private string accountCode;
+        private string tmpNickname;
+
         void Start(){
             StartCoroutine(TitleCoroutine(titleObj[0],false));
             StartCoroutine(TitleCoroutine(titleObj[1],true));
             levelOrgX = levelObj.anchoredPosition.x;
-        }
-        public void OnTapToStart()
-        {
-            // TODO: 오디오 잠금 해제 후 닉네임 없으면 팝업, 있으면 메인 메뉴
+            while(level != GameManager.Instance.Level) OnClickLevelRight();
         }
 
         public void OnClickMarathon() => StartMode(marathonMode);
@@ -103,13 +115,20 @@ namespace ChoirOfMan
 
         // ---------- 리더보드 패널 ----------
 
-        public void OpenLeaderboard(string modeId)
+        public void OpenLeaderboard()
         {
             if (leaderboardPanel != null) leaderboardPanel.SetActive(true);
-            RefreshLeaderboard(modeId);
+            if(GameManager.Instance.Leaderboard == null) GameManager.Instance.SetLeaderboard();
+            accountWindow.SetActive(true);
+            RefreshAccount();
+            accountWindow.SetActive(false);
+            nickNameWindow.SetActive(true);
+            nickNameDescText.text = "최대여덟글자까지";
+            nickNameWindow.SetActive(false);
+            RefreshLeaderboard(GameManager.Instance.Level);
         }
 
-        public async void RefreshLeaderboard(string modeId)
+        public async void RefreshLeaderboard(int level)
         {
             var gm = GameManager.Instance;
             if (gm == null) return;
@@ -117,6 +136,42 @@ namespace ChoirOfMan
             //LeaderboardResponse top = await gm.Leaderboard.FetchTop(modeId, 50);
             //MyRankResponse me = await gm.Leaderboard.FetchMe(modeId);
             // TODO: null이면 "오프라인", 아니면 목록/내 순위 표시
+        }
+
+        public void OnCopyAccountCode(){
+            GUIUtility.systemCopyBuffer = GameManager.Instance.Save.Profile.UserName;
+        }
+
+        public void OnAccountInputChange(string code) => accountCode = code;
+
+        public async void OnLinkAccountButton(){
+            accountField.SetTextWithoutNotify("");
+            if(accountCode.Length!=GameManager.Instance.Save.Profile.UserName.Length) {
+                accountDescText.text = "옳지 않은 코드 형식";
+                return;
+            }
+            accountDescText.text = "계정 연결 시도중...";
+            await GameManager.Instance.Leaderboard.SignInWithBackupCode(accountCode);
+            accountDescText.text = "계정 연결 성공";
+            RefreshAccount();
+        }
+
+        private void RefreshAccount()
+        {
+            accountCodeText.text = $"복구코드: {GameManager.Instance.Save.Profile.UserName}";
+        }
+
+        public void OnNicknameInputChange(string nickname) => tmpNickname = nickname;
+        public async void OnChangeNicknameButton(){
+            nickNameField.SetTextWithoutNotify("");
+            if(tmpNickname.Length==0 || tmpNickname.Length>9) {
+                nickNameDescText.text = "최소 1글자부터 가능합니다.";
+                return;
+            }
+            nickNameDescText.text = "닉네임 변경 시도중...";
+            await GameManager.Instance.Leaderboard.ChangeNickname(tmpNickname);
+            nickNameDescText.text = "닉네임 변경 성공";
+            RefreshLeaderboard(GameManager.Instance.Level);
         }
     }
 }

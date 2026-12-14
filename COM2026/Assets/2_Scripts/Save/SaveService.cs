@@ -12,7 +12,7 @@ public class PlayerProfile
     public float BgmVolume = 1f;
     public float SfxVolume = 1f;
     public double LatencyOffsetMs;
-    public int BestScore;
+    public int[] BestScore = {0,0,0};
     public List<string> EquippedCostumes = new List<string>();
 }
 
